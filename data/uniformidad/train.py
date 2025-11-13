@@ -52,7 +52,7 @@ def evaluate(model, dl, device):
     return correct / total if total else 0.0
 
 
-def main(epochs=20, batch=32, lr=3e-4, img_size=224, num_workers=4):
+def main(epochs=15, batch=32, lr=3e-4, img_size=224, num_workers=4):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("Usando dispositivo:", device)
 
