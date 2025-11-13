@@ -1,3 +1,4 @@
+
 import os, glob, cv2, numpy as np, torch
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
@@ -16,6 +17,9 @@ OUT_WEIGHTS  = os.path.join(DATA_DIR, "uniformidad_weights.pt")
 # 📂 Carpeta para guardar checkpoints por época
 CKPT_DIR = os.path.join(DATA_DIR, "uniformidad_ckpts")
 os.makedirs(CKPT_DIR, exist_ok=True)
+
+# 🎯 Umbral de early stopping (accuracy de validación)
+TARGET_ACC = 0.95  # detener cuando val_acc >= 95%
 
 
 def compute_ref_lab_mean(ref_folders=("good", "pergamino-seco")):
@@ -103,7 +107,8 @@ def main(epochs=20, batch=32, lr=3e-4, img_size=224, num_workers=4):
         # ---------- VALIDACIÓN ----------
         acc = evaluate(model, va, device)
         print(
-            f"Epoch {ep}/{epochs} | train_loss={train_loss:.4f} acc={train_acc:.4f} | val_acc={acc:.4f}"
+            f"Epoch {ep}/{epochs} | train_loss={train_loss:.4f} "
+            f"acc={train_acc:.4f} | val_acc={acc:.4f}"
         )
 
         # ---------- GUARDAR CHECKPOINT DE ESTA ÉPOCA ----------
@@ -123,8 +128,22 @@ def main(epochs=20, batch=32, lr=3e-4, img_size=224, num_workers=4):
             torch.save(ckpt, OUT_WEIGHTS)
             print(f"  ✅ Nuevo mejor modelo (val_acc={acc:.4f}) guardado en {OUT_WEIGHTS}")
 
+        # ---------- EARLY STOPPING POR UMBRAL ----------
+        if acc >= TARGET_ACC:
+            print(
+                f"🛑 Early stopping: val_acc={acc:.4f} >= {TARGET_ACC:.2f}. "
+                "Se detiene el entrenamiento."
+            )
+            break
+
+    # ---------- EVALUAR EN TEST CON EL MEJOR MODELO ----------
+    if os.path.exists(OUT_WEIGHTS):
+        best_state = torch.load(OUT_WEIGHTS, map_location=device)
+        model.load_state_dict(best_state["model"])
+        print(f"\n🔁 Cargando mejor modelo desde {OUT_WEIGHTS} para evaluar en test.")
+
     test_acc = evaluate(model, te, device)
-    print(f"Best Val acc: {best:.4f} | Test acc: {test_acc:.4f}")
+    print(f"\n✅ Best Val acc: {best:.4f} | Test acc (mejor modelo): {test_acc:.4f}")
 
 
 if __name__ == "__main__":
