@@ -1,0 +1,22 @@
+# entornos
+.venv/
+env/
+__pycache__/
+*.pyc
+
+# datasets y datos pesados
+data/dataset/
+data/defectos/
+data/humedad_reg/
+
+# pesos y modelos
+*.pt
+*.pth
+*.onnx
+*.safetensors
+yolov8n.pt
+
+# notebooks y cachés
+.ipynb_checkpoints/
+.vscode/
+*.log
